@@ -24,7 +24,7 @@ export default function StatsChart({ data }: { data: DataPoint[] }) {
           <LineChart data={data} margin={{ left: -20 }}>
             <XAxis dataKey="date" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
             <YAxis tick={{ fontSize: 11 }} tickLine={false} axisLine={false} domain={[0,100]} />
-            <Tooltip formatter={(v: number) => `${v}%`} contentStyle={{ fontSize: 12, borderRadius: 8, border: "none" }} />
+            <Tooltip formatter={(v: number | string) => `${v}%`} contentStyle={{ fontSize: 12, borderRadius: 8, border: "none" }} />
             <Line type="monotone" dataKey="retention" stroke="#6366f1" strokeWidth={2} dot={false} name="Retention %" />
           </LineChart>
         </ResponsiveContainer>
