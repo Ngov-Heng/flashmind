@@ -1,0 +1,34 @@
+import { createClient, requireAuth } from "@/lib/supabase-server";
+import { NextResponse } from "next/server";
+import { sanitizeText, sanitizeColor } from "@/lib/sanitize";
+
+export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await requireAuth();
+    const supabase = createClient();
+    const body = await req.json().catch(() => ({}));
+    const name = sanitizeText(body.name, 100);
+    const description = sanitizeText(body.description, 500);
+    const color = sanitizeColor(body.color);
+    if (!name) return NextResponse.json({ error: "Name is required." }, { status: 400 });
+    const { data, error } = await supabase.from("decks").update({ name, description, color }).eq("id", params.id).eq("user_id", session.user.id).select().single();
+    if (error) throw error;
+    if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
+    return NextResponse.json(data);
+  } catch (e: any) {
+    if (e?.message === "Unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await requireAuth();
+    const supabase = createClient();
+    await supabase.from("decks").delete().eq("id", params.id).eq("user_id", session.user.id);
+    return NextResponse.json({ success: true });
+  } catch (e: any) {
+    if (e?.message === "Unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  }
+}
