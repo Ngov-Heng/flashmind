@@ -4,7 +4,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase-browser";
 import ThemeToggle from "./ThemeToggle";
 import BottomNav from "./BottomNav";
-import { Brain, LayoutDashboard, BookOpen, BarChart2, LogOut } from "lucide-react";
+import { Brain, LayoutDashboard, BookOpen, BarChart2, Settings, LogOut } from "lucide-react";
 
 interface Props { user?: { email?: string } | null; }
 
@@ -23,18 +23,21 @@ export default function Navbar({ user }: Props) {
     { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
     { href: "/decks", label: "Decks", icon: BookOpen },
     { href: "/stats", label: "Stats", icon: BarChart2 },
+    { href: "/settings", label: "Settings", icon: Settings },
   ];
 
   return (
     <>
       <nav className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex items-center h-13 sm:h-14 gap-4">
-          <Link href="/dashboard" prefetch={true} className="flex items-center gap-2 font-bold text-gray-900 dark:text-white flex-shrink-0">
-            <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <Brain size={15} className="text-white" />
+        <div className="max-w-6xl mx-auto px-4 flex items-center h-14 gap-4">
+          {/* Bigger logo */}
+          <Link href="/dashboard" prefetch={true} className="flex items-center gap-2.5 font-bold text-gray-900 dark:text-white flex-shrink-0">
+            <div className="w-9 h-9 bg-indigo-600 rounded-xl flex items-center justify-center shadow-md shadow-indigo-500/30">
+              <Brain size={20} className="text-white" />
             </div>
-            <span className="hidden sm:inline text-sm">FlashMind</span>
+            <span className="hidden sm:inline text-base font-bold">FlashMind</span>
           </Link>
+
           <div className="hidden md:flex items-center gap-1 flex-1">
             {links.map(({ href, label, icon: Icon }) => (
               <Link key={href} href={href} prefetch={true}
@@ -43,11 +46,12 @@ export default function Navbar({ user }: Props) {
               </Link>
             ))}
           </div>
+
           <div className="flex items-center gap-1 ml-auto">
             <ThemeToggle />
             {user && (
               <button onClick={handleSignOut}
-                className="hidden md:flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition">
+                className="hidden md:flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400 hover:text-gray-700 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition">
                 <LogOut size={14} /> Sign out
               </button>
             )}

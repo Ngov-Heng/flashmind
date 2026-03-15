@@ -17,33 +17,35 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [studied, setStudied] = useState(0);
   const [correct, setCorrect] = useState(0);
-  const [loading, setLoading] = useState(false);
   const currentCard = queue[current];
   const progress = Math.round((current / queue.length) * 100);
 
   const handleFlip = () => setFlipped(prev => !prev);
 
-  const handleRate = useCallback(async (rating: Rating) => {
-    if (!currentCard || loading || !flipped) return;
-    setLoading(true);
-    await fetch("/api/study/review", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ card_id: currentCard.id, deck_id: deckId, rating }),
-    });
+  const handleRate = useCallback((rating: Rating) => {
+    if (!currentCard || !flipped) return;
+
+    // ✅ OPTIMISTIC: update UI instantly
     const isCorrect = rating >= 2;
     const newStudied = studied + 1;
     const newCorrect = correct + (isCorrect ? 1 : 0);
     setStudied(newStudied);
     setCorrect(newCorrect);
+
     if (current + 1 >= queue.length) {
       onComplete({ studied: newStudied, correct: newCorrect });
     } else {
       setCurrent(p => p + 1);
       setFlipped(false);
-      setLoading(false);
     }
-  }, [currentCard, loading, flipped, studied, correct, current, queue.length, deckId, onComplete]);
+
+    // 🔄 BACKGROUND: sync with server silently
+    fetch("/api/study/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ card_id: currentCard.id, deck_id: deckId, rating }),
+    }).catch(() => {});
+  }, [currentCard, flipped, studied, correct, current, queue.length, deckId, onComplete]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -88,7 +90,6 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
         <FlashCard card={currentCard} flipped={flipped} onFlip={handleFlip} />
       </SwipeCard>
 
-      {/* Swipe hints */}
       {!flipped && (
         <p className="text-center text-xs text-gray-400 mt-2 md:hidden">Tap card or swipe up to flip</p>
       )}
@@ -96,7 +97,7 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
         <p className="text-center text-xs text-gray-400 mt-1 md:hidden">Swipe right = Good · Swipe left = Again</p>
       )}
 
-      {/* Rating buttons — using inline styles for guaranteed colors on all devices */}
+      {/* Rating buttons */}
       {flipped && (
         <div className="mt-4 animate-slide-up">
           <p className="text-center text-xs text-gray-500 dark:text-slate-400 mb-3 hidden md:block">
@@ -107,9 +108,8 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
               <button
                 key={r}
                 onClick={() => handleRate(r)}
-                disabled={loading}
                 style={{ backgroundColor: RatingBg[r] }}
-                className="text-white font-bold py-4 rounded-2xl transition-all disabled:opacity-50 active:scale-95 shadow-sm"
+                className="text-white font-bold py-4 rounded-2xl transition-all active:scale-95 shadow-sm"
               >
                 <span className="block text-xl">{r + 1}</span>
                 <span className="block text-sm mt-0.5">{RatingLabel[r]}</span>
