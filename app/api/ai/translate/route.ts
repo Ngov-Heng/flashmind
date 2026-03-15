@@ -22,8 +22,11 @@ Respond ONLY with a valid JSON object in this exact format, no markdown, no extr
   "part_of_speech": "noun/verb/adjective/etc"
 }`;
 
+    console.log("Gemini key exists:", !!process.env.GEMINI_API_KEY);
+    console.log("Gemini key value:", process.env.GEMINI_API_KEY?.slice(0, 10));
+
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -31,16 +34,20 @@ Respond ONLY with a valid JSON object in this exact format, no markdown, no extr
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: { temperature: 0.3, maxOutputTokens: 500 },
         }),
-      }
+      },
     );
 
     const data = await res.json();
+    console.log("Gemini response:", JSON.stringify(data).slice(0, 500));
+
     const text = data.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
     const clean = text.replace(/```json|```/g, "").trim();
     const result = JSON.parse(clean);
     return NextResponse.json(result);
   } catch (e: any) {
-    if (e?.message === "Unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    return NextResponse.json({ error: "Translation failed. Try again." }, { status: 500 });
+    console.log("Error:", String(e));
+    if (e?.message === "Unauthorized")
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    return NextResponse.json({ error: String(e) }, { status: 500 });
   }
 }
