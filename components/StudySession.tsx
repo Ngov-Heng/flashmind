@@ -1,7 +1,7 @@
 "use client";
 import { useState, useEffect, useCallback } from "react";
 import type { Card, Rating } from "@/types";
-import { RatingLabel, RatingColor } from "@/types";
+import { RatingLabel, RatingBg } from "@/types";
 import FlashCard from "./FlashCard";
 import SwipeCard from "./SwipeCard";
 
@@ -21,9 +21,7 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
   const currentCard = queue[current];
   const progress = Math.round((current / queue.length) * 100);
 
-  const handleFlip = () => {
-    setFlipped(prev => !prev);
-  };
+  const handleFlip = () => setFlipped(prev => !prev);
 
   const handleRate = useCallback(async (rating: Rating) => {
     if (!currentCard || loading || !flipped) return;
@@ -47,7 +45,6 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
     }
   }, [currentCard, loading, flipped, studied, correct, current, queue.length, deckId, onComplete]);
 
-  // Keyboard shortcuts
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
       if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
@@ -71,7 +68,7 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
 
   return (
     <div className="animate-fade-in">
-      {/* Progress bar */}
+      {/* Progress */}
       <div className="mb-4">
         <div className="flex justify-between text-xs text-gray-500 dark:text-slate-400 mb-1.5">
           <span>{current + 1} / {queue.length}</span>
@@ -82,16 +79,14 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
         </div>
       </div>
 
-      {/* Swipeable card */}
-      <div className="relative">
-        <SwipeCard
-          onSwipeRight={flipped ? () => handleRate(2) : undefined}
-          onSwipeLeft={flipped ? () => handleRate(0) : undefined}
-          onSwipeUp={!flipped ? () => setFlipped(true) : undefined}
-        >
-          <FlashCard card={currentCard} flipped={flipped} onFlip={handleFlip} />
-        </SwipeCard>
-      </div>
+      {/* Card */}
+      <SwipeCard
+        onSwipeRight={flipped ? () => handleRate(2) : undefined}
+        onSwipeLeft={flipped ? () => handleRate(0) : undefined}
+        onSwipeUp={!flipped ? () => setFlipped(true) : undefined}
+      >
+        <FlashCard card={currentCard} flipped={flipped} onFlip={handleFlip} />
+      </SwipeCard>
 
       {/* Swipe hints */}
       {!flipped && (
@@ -101,26 +96,27 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
         <p className="text-center text-xs text-gray-400 mt-1 md:hidden">Swipe right = Good · Swipe left = Again</p>
       )}
 
-      {/* Rating buttons */}
+      {/* Rating buttons — using inline styles for guaranteed colors on all devices */}
       {flipped && (
         <div className="mt-4 animate-slide-up">
-          <p className="text-center text-xs text-gray-500 dark:text-slate-400 mb-2 hidden md:block">
+          <p className="text-center text-xs text-gray-500 dark:text-slate-400 mb-3 hidden md:block">
             How well did you know this?
           </p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <div className="grid grid-cols-2 gap-3">
             {([0, 1, 2, 3] as Rating[]).map(r => (
               <button
                 key={r}
                 onClick={() => handleRate(r)}
                 disabled={loading}
-                className={`${RatingColor[r]} text-white font-semibold py-3 rounded-xl transition disabled:opacity-50 active:scale-95`}
+                style={{ backgroundColor: RatingBg[r] }}
+                className="text-white font-bold py-4 rounded-2xl transition-all disabled:opacity-50 active:scale-95 shadow-sm"
               >
-                <span className="block text-base">{r + 1}</span>
-                <span className="block text-xs mt-0.5">{RatingLabel[r]}</span>
+                <span className="block text-xl">{r + 1}</span>
+                <span className="block text-sm mt-0.5">{RatingLabel[r]}</span>
               </button>
             ))}
           </div>
-          <p className="text-center text-xs text-gray-400 mt-2 hidden md:block">
+          <p className="text-center text-xs text-gray-400 mt-3 hidden md:block">
             Keyboard: 1 Again · 2 Hard · 3 Good · 4 Easy
           </p>
         </div>

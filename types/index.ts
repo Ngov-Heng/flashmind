@@ -63,10 +63,25 @@ export interface SRSResult {
 }
 
 export type Rating = 0 | 1 | 2 | 3;
-export const RatingLabel: Record<Rating, string> = { 0: 'Again', 1: 'Hard', 2: 'Good', 3: 'Easy' };
+
+export const RatingLabel: Record<Rating, string> = {
+  0: "Again",
+  1: "Hard",
+  2: "Good",
+  3: "Easy",
+};
+
+// Use inline styles instead of Tailwind for guaranteed color rendering
+export const RatingBg: Record<Rating, string> = {
+  0: "#ef4444",
+  1: "#f97316",
+  2: "#22c55e",
+  3: "#3b82f6",
+};
+
 export const RatingColor: Record<Rating, string> = {
-  0: 'bg-red-500 hover:bg-red-600',
-  1: 'bg-orange-500 hover:bg-orange-600',
-  2: 'bg-green-500 hover:bg-green-600',
-  3: 'bg-blue-500 hover:bg-blue-600',
+  0: "bg-red-500 hover:bg-red-600",
+  1: "bg-orange-500 hover:bg-orange-600",
+  2: "bg-green-500 hover:bg-green-600",
+  3: "bg-blue-500 hover:bg-blue-600",
 };
