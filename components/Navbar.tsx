@@ -15,7 +15,8 @@ export default function Navbar({ user }: Props) {
   const handleSignOut = async () => {
     const supabase = createClient();
     await supabase.auth.signOut();
-    router.push("/login"); router.refresh();
+    router.push("/login");
+    router.refresh();
   };
 
   const links = [
@@ -26,36 +27,33 @@ export default function Navbar({ user }: Props) {
 
   return (
     <>
-      {/* Desktop navbar */}
       <nav className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md border-b border-gray-200 dark:border-slate-700">
-        <div className="max-w-6xl mx-auto px-4 flex items-center h-14 gap-6">
-          <Link href="/dashboard" className="flex items-center gap-2 font-bold text-gray-900 dark:text-white">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 flex items-center h-13 sm:h-14 gap-4">
+          <Link href="/dashboard" prefetch={true} className="flex items-center gap-2 font-bold text-gray-900 dark:text-white flex-shrink-0">
             <div className="w-7 h-7 bg-indigo-600 rounded-lg flex items-center justify-center">
-              <Brain size={16} className="text-white" />
+              <Brain size={15} className="text-white" />
             </div>
-            <span className="hidden sm:inline">FlashMind</span>
+            <span className="hidden sm:inline text-sm">FlashMind</span>
           </Link>
           <div className="hidden md:flex items-center gap-1 flex-1">
             {links.map(({ href, label, icon: Icon }) => (
-              <Link key={href} href={href}
+              <Link key={href} href={href} prefetch={true}
                 className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-medium transition ${pathname.startsWith(href) ? "bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400" : "text-gray-600 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-slate-800"}`}>
-                <Icon size={16} />{label}
+                <Icon size={15} />{label}
               </Link>
             ))}
           </div>
-          <div className="flex items-center gap-2 ml-auto">
+          <div className="flex items-center gap-1 ml-auto">
             <ThemeToggle />
             {user && (
               <button onClick={handleSignOut}
-                className="hidden md:flex items-center gap-1.5 text-sm text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition">
-                <LogOut size={16} /> Sign out
+                className="hidden md:flex items-center gap-1.5 text-xs text-gray-500 dark:text-slate-400 hover:text-gray-700 dark:hover:text-slate-200 px-2 py-1.5 rounded-lg hover:bg-gray-100 dark:hover:bg-slate-800 transition">
+                <LogOut size={14} /> Sign out
               </button>
             )}
           </div>
         </div>
       </nav>
-
-      {/* Mobile bottom nav */}
       <BottomNav />
     </>
   );

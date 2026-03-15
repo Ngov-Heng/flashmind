@@ -4,48 +4,131 @@
 
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
-:root { --foreground: #111827; --background: #f9fafb; --card-bg: #ffffff; --border: #e5e7eb; --muted: #6b7280; }
-.dark { --foreground: #f9fafb; --background: #0f172a; --card-bg: #1e293b; --border: #334155; --muted: #94a3b8; }
+:root {
+  --foreground: #111827;
+  --background: #f9fafb;
+  --card-bg: #ffffff;
+  --border: #e5e7eb;
+  --muted: #6b7280;
+}
+
+.dark {
+  --foreground: #f9fafb;
+  --background: #0f172a;
+  --card-bg: #1e293b;
+  --border: #334155;
+  --muted: #94a3b8;
+}
+
 * { box-sizing: border-box; }
 
+html { scroll-behavior: smooth; }
+
 body {
-  font-family: "Inter", system-ui, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
   background-color: var(--background);
   color: var(--foreground);
   transition: background-color 0.2s, color 0.2s;
   -webkit-tap-highlight-color: transparent;
-  overscroll-behavior: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior-y: none;
+  text-size-adjust: 100%;
+  -webkit-text-size-adjust: 100%;
 }
 
 /* Safe area for notched phones */
 .safe-bottom { padding-bottom: env(safe-area-inset-bottom); }
 
-/* Add bottom padding on mobile so content isnt hidden by bottom nav */
+/* Bottom padding on mobile so content isnt hidden by bottom nav */
 main { padding-bottom: 5rem; }
 @media (min-width: 768px) { main { padding-bottom: 0; } }
 
 /* 3D Card Flip */
 .perspective { perspective: 1000px; }
-.card-inner { position: relative; width: 100%; height: 100%; transition: transform 0.5s cubic-bezier(0.4,0,0.2,1); transform-style: preserve-3d; }
+.card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transition: transform 0.5s cubic-bezier(0.4,0,0.2,1);
+  transform-style: preserve-3d;
+  will-change: transform;
+}
 .card-inner.flipped { transform: rotateY(180deg); }
-.card-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 1rem; display: flex; align-items: center; justify-content: center; }
+.card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  border-radius: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
 .card-back { transform: rotateY(180deg); }
+
+/* Page transition */
+.page-enter {
+  animation: pageEnter 0.25s ease-out;
+}
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 /* Animations */
 @keyframes flipIn { 0%{transform:rotateY(90deg);opacity:0} 100%{transform:rotateY(0);opacity:1} }
 @keyframes slideUp { 0%{transform:translateY(10px);opacity:0} 100%{transform:translateY(0);opacity:1} }
 @keyframes fadeIn { 0%{opacity:0} 100%{opacity:1} }
 @keyframes flicker { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.8;transform:scale(1.05)} }
+@keyframes shimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
 
 .animate-flip-in { animation: flipIn 0.4s ease-out; }
 .animate-slide-up { animation: slideUp 0.3s ease-out; }
 .animate-fade-in { animation: fadeIn 0.3s ease-out; }
 .streak-icon { animation: flicker 1.5s ease-in-out infinite; }
 
+/* Shimmer skeleton */
+.shimmer {
+  background: linear-gradient(90deg, transparent 25%, rgba(255,255,255,0.15) 50%, transparent 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+}
+
 /* Scrollbar */
-::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar { width: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
 
-/* Better touch targets */
-button, a { min-height: 44px; }
+/* Better touch targets for small phones like Oppo A31 */
+button, a[href] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Fix text overflow on small screens */
+p, h1, h2, h3, h4 {
+  overflow-wrap: break-word;
+  word-break: break-word;
+}
+
+/* Smooth transitions on interactive elements */
+button, a {
+  transition: opacity 0.15s, transform 0.15s, background-color 0.15s;
+}
+
+button:active, a:active {
+  transform: scale(0.97);
+}
+
+/* Fix viewport on mobile browsers */
+@supports (height: 100dvh) {
+  .min-h-screen { min-height: 100dvh; }
+}
+
+/* Larger text on very small screens */
+@media (max-width: 360px) {
+  body { font-size: 14px; }
+  .text-2xl { font-size: 1.25rem; }
+  .text-3xl { font-size: 1.5rem; }
+}
