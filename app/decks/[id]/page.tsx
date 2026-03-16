@@ -7,7 +7,18 @@ import AITranslator from "@/components/AITranslator";
 import AIDeckGenerator from "@/components/AIDeckGenerator";
 import { createClient } from "@/lib/supabase-browser";
 import type { Deck, Card } from "@/types";
-import { Plus, Pencil, Trash2, BookOpen, Download, Upload, Sparkles, Languages } from "lucide-react";
+import { Plus, Pencil, Trash2, BookOpen, Download, Upload, Sparkles, Languages, Clock } from "lucide-react";
+
+function formatDue(iso: string): { label: string; color: string } {
+  const now = new Date();
+  const due = new Date(iso);
+  const diff = Math.floor((due.getTime() - now.getTime()) / 86400000);
+  if (diff < 0) return { label: "Due now", color: "text-red-500" };
+  if (diff === 0) return { label: "Due today", color: "text-orange-500" };
+  if (diff === 1) return { label: "Due tomorrow", color: "text-yellow-500" };
+  if (diff <= 7) return { label: `Due in ${diff} days`, color: "text-blue-500" };
+  return { label: `Due ${due.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`, color: "text-gray-400" };
+}
 
 export default function DeckDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,7 +38,7 @@ export default function DeckDetailPage() {
     const supabase = createClient();
     const [deckRes, cardsRes] = await Promise.all([
       supabase.from("decks").select("*").eq("id", id).single(),
-      supabase.from("cards").select("*").eq("deck_id", id).order("created_at", { ascending: false }),
+      supabase.from("cards").select("*").eq("deck_id", id).order("due_date", { ascending: true }),
     ]);
     if (deckRes.error) { router.push("/decks"); return; }
     setDeck(deckRes.data); setCards(cardsRes.data ?? []); setLoading(false);
@@ -36,7 +47,7 @@ export default function DeckDetailPage() {
   useEffect(() => { fetchData(); }, [fetchData]);
 
   const generateHint = async () => {
-    if (!front.trim() || !back.trim()) { setError("Enter front and back first to generate a hint."); return; }
+    if (!front.trim() || !back.trim()) { setError("Enter front and back first."); return; }
     setGeneratingHint(true);
     const res = await fetch("/api/ai/hint", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -85,20 +96,19 @@ export default function DeckDetailPage() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-slate-900">
       <Navbar/>
-      <main className="max-w-4xl mx-auto px-4 py-6">
-
-        {/* Deck header */}
-        <div className="mb-6">
+      <main className="max-w-4xl mx-auto px-4 py-6 pb-28">
+        {/* Header */}
+        <div className="mb-5">
           <div className="flex items-center gap-3 mb-4">
             <div className="w-12 h-12 rounded-xl flex-shrink-0" style={{ backgroundColor: deck?.color }}/>
             <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white leading-tight">{deck?.name}</h1>
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white">{deck?.name}</h1>
               {deck?.description && <p className="text-gray-500 text-sm mt-0.5 line-clamp-1">{deck.description}</p>}
               <p className="text-gray-400 text-xs mt-0.5">{cards.length} cards</p>
             </div>
           </div>
 
-          {/* Action buttons grid */}
+          {/* Action buttons */}
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-2">
             <button onClick={() => router.push(`/decks/${id}/study`)}
               className="flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
@@ -109,28 +119,28 @@ export default function DeckDetailPage() {
               <Sparkles size={16}/> AI Generate
             </button>
             <button onClick={() => setShowTranslator(true)}
-              className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95">
+              className="flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold py-2.5 rounded-xl transition active:scale-95 col-span-2 sm:col-span-1">
               <Languages size={16}/> AI Translate
             </button>
           </div>
           <div className="grid grid-cols-3 gap-2">
             <button onClick={() => router.push(`/decks/${id}/edit`)}
-              className="flex items-center justify-center gap-2 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium py-2 rounded-xl transition active:scale-95">
-              <Pencil size={15}/> Edit
+              className="flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium py-2 rounded-xl transition active:scale-95">
+              <Pencil size={14}/> Edit
             </button>
             <button onClick={() => setShowImport(true)}
-              className="flex items-center justify-center gap-2 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium py-2 rounded-xl transition active:scale-95">
-              <Upload size={15}/> Import
+              className="flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium py-2 rounded-xl transition active:scale-95">
+              <Upload size={14}/> Import
             </button>
             <button onClick={exportCSV}
-              className="flex items-center justify-center gap-2 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium py-2 rounded-xl transition active:scale-95">
-              <Download size={15}/> Export
+              className="flex items-center justify-center gap-1.5 bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-600 text-gray-700 dark:text-slate-200 text-sm font-medium py-2 rounded-xl transition active:scale-95">
+              <Download size={14}/> Export
             </button>
           </div>
         </div>
 
-        {/* Add card form */}
-        <div className="mb-6">
+        {/* Add card */}
+        <div className="mb-5">
           {showAddCard ? (
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-gray-200 dark:border-slate-700 p-5">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-4">Add New Card</h3>
@@ -186,31 +196,40 @@ export default function DeckDetailPage() {
         {/* Cards list */}
         {cards.length === 0 ? (
           <div className="text-center py-12 text-gray-500 dark:text-slate-400">
-            No cards yet. Add your first one above or use AI to generate!
+            No cards yet. Add your first one above or use AI!
           </div>
         ) : (
-          <div className="space-y-3">
-            {cards.map(card => (
-              <div key={card.id} className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 group hover:shadow-sm transition">
-                <div className="flex items-start gap-3">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium text-gray-400 dark:text-slate-500 mb-0.5">Front</p>
-                    <p className="text-gray-900 dark:text-white text-sm mb-2 break-words">{card.front}</p>
-                    <p className="text-xs font-medium text-gray-400 dark:text-slate-500 mb-0.5">Back</p>
-                    <p className="text-gray-600 dark:text-slate-300 text-sm break-words">{card.back}</p>
-                  </div>
-                  <div className="flex flex-col items-center gap-2 flex-shrink-0">
-                    <span className="text-xs text-gray-400">
-                      {card.total_reviews > 0 ? `${Math.round((card.correct_reviews/card.total_reviews)*100)}%` : "New"}
-                    </span>
+          <div className="space-y-2">
+            {cards.map(card => {
+              const due = formatDue(card.due_date);
+              return (
+                <div key={card.id} className="bg-white dark:bg-slate-800 rounded-xl border border-gray-200 dark:border-slate-700 p-4 group hover:shadow-sm transition">
+                  <div className="flex items-start gap-3">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-medium text-gray-900 dark:text-white break-words mb-1">{card.front}</p>
+                      <p className="text-xs text-gray-500 dark:text-slate-400 break-words mb-2">{card.back}</p>
+                      {/* Next review date */}
+                      <div className="flex items-center gap-1.5">
+                        <Clock size={11} className={due.color} />
+                        <span className={`text-xs font-medium ${due.color}`}>{due.label}</span>
+                        {card.total_reviews > 0 && (
+                          <span className="text-xs text-gray-400 ml-2">
+                            · {Math.round((card.correct_reviews / card.total_reviews) * 100)}% correct
+                          </span>
+                        )}
+                        {card.total_reviews === 0 && (
+                          <span className="text-xs text-gray-400 ml-2">· New</span>
+                        )}
+                      </div>
+                    </div>
                     <button onClick={() => deleteCard(card.id)}
-                      className="p-1.5 rounded-lg hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 transition">
+                      className="flex-shrink-0 p-1.5 rounded-lg opacity-0 group-hover:opacity-100 hover:bg-red-50 dark:hover:bg-red-900/20 text-gray-400 hover:text-red-500 transition">
                       <Trash2 size={15}/>
                     </button>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </main>

@@ -1,5 +1,5 @@
 "use client";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import type { Card, Rating } from "@/types";
 import { RatingLabel, RatingBg } from "@/types";
 import FlashCard from "./FlashCard";
@@ -17,6 +17,7 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
   const [flipped, setFlipped] = useState(false);
   const [studied, setStudied] = useState(0);
   const [correct, setCorrect] = useState(0);
+  const startTime = useRef(Date.now());
   const currentCard = queue[current];
   const progress = Math.round((current / queue.length) * 100);
 
@@ -25,26 +26,38 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
   const handleRate = useCallback((rating: Rating) => {
     if (!currentCard || !flipped) return;
 
-    // ✅ OPTIMISTIC: update UI instantly
     const isCorrect = rating >= 2;
     const newStudied = studied + 1;
     const newCorrect = correct + (isCorrect ? 1 : 0);
     setStudied(newStudied);
     setCorrect(newCorrect);
 
-    if (current + 1 >= queue.length) {
-      onComplete({ studied: newStudied, correct: newCorrect });
-    } else {
-      setCurrent(p => p + 1);
-      setFlipped(false);
-    }
-
-    // 🔄 BACKGROUND: sync with server silently
+    // Background: sync card review
     fetch("/api/study/review", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ card_id: currentCard.id, deck_id: deckId, rating }),
     }).catch(() => {});
+
+    if (current + 1 >= queue.length) {
+      // Save study session in background
+      const duration = Math.floor((Date.now() - startTime.current) / 1000);
+      fetch("/api/study/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          session: true,
+          deck_id: deckId,
+          cards_studied: newStudied,
+          cards_correct: newCorrect,
+          duration,
+        }),
+      }).catch(() => {});
+      onComplete({ studied: newStudied, correct: newCorrect });
+    } else {
+      setCurrent(p => p + 1);
+      setFlipped(false);
+    }
   }, [currentCard, flipped, studied, correct, current, queue.length, deckId, onComplete]);
 
   useEffect(() => {
@@ -70,7 +83,6 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
 
   return (
     <div className="animate-fade-in">
-      {/* Progress */}
       <div className="mb-4">
         <div className="flex justify-between text-xs text-gray-500 dark:text-slate-400 mb-1.5">
           <span>{current + 1} / {queue.length}</span>
@@ -81,7 +93,6 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
         </div>
       </div>
 
-      {/* Card */}
       <SwipeCard
         onSwipeRight={flipped ? () => handleRate(2) : undefined}
         onSwipeLeft={flipped ? () => handleRate(0) : undefined}
@@ -97,7 +108,6 @@ export default function StudySession({ cards, deckId, onComplete }: Props) {
         <p className="text-center text-xs text-gray-400 mt-1 md:hidden">Swipe right = Good · Swipe left = Again</p>
       )}
 
-      {/* Rating buttons */}
       {flipped && (
         <div className="mt-4 animate-slide-up">
           <p className="text-center text-xs text-gray-500 dark:text-slate-400 mb-3 hidden md:block">
