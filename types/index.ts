@@ -13,6 +13,7 @@ export interface Deck {
   name: string;
   description: string | null;
   color: string;
+  emoji: string | null;
   card_count: number;
   created_at: string;
   updated_at: string;
@@ -65,18 +66,11 @@ export interface SRSResult {
 export type Rating = 0 | 1 | 2 | 3;
 
 export const RatingLabel: Record<Rating, string> = {
-  0: "Again",
-  1: "Hard",
-  2: "Good",
-  3: "Easy",
+  0: "Again", 1: "Hard", 2: "Good", 3: "Easy",
 };
 
-// Use inline styles instead of Tailwind for guaranteed color rendering
 export const RatingBg: Record<Rating, string> = {
-  0: "#ef4444",
-  1: "#f97316",
-  2: "#22c55e",
-  3: "#3b82f6",
+  0: "#ef4444", 1: "#f97316", 2: "#22c55e", 3: "#3b82f6",
 };
 
 export const RatingColor: Record<Rating, string> = {

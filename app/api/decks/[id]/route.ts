@@ -7,11 +7,19 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
     const session = await requireAuth();
     const supabase = createClient();
     const body = await req.json().catch(() => ({}));
+
     const name = sanitizeText(body.name, 100);
     const description = sanitizeText(body.description, 500);
     const color = sanitizeColor(body.color);
+    const emoji = typeof body.emoji === "string" ? body.emoji.slice(0, 10) : null;
+
     if (!name) return NextResponse.json({ error: "Name is required." }, { status: 400 });
-    const { data, error } = await supabase.from("decks").update({ name, description, color }).eq("id", params.id).eq("user_id", session.user.id).select().single();
+
+    const { data, error } = await supabase.from("decks")
+      .update({ name, description, color, emoji })
+      .eq("id", params.id).eq("user_id", session.user.id)
+      .select().single();
+
     if (error) throw error;
     if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
     return NextResponse.json(data);
