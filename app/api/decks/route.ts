@@ -1,6 +1,7 @@
 import { createClient, requireAuth } from "@/lib/supabase-server";
 import { NextResponse } from "next/server";
 import { sanitizeText, sanitizeColor } from "@/lib/sanitize";
+import { revalidatePath } from "next/cache";
 
 const DECK_LIMIT = 50;
 
@@ -30,8 +31,15 @@ export async function POST(req: Request) {
     const { count } = await supabase.from("decks").select("id", { count: "exact", head: true }).eq("user_id", session.user.id);
     if ((count ?? 0) >= DECK_LIMIT) return NextResponse.json({ error: `Deck limit (${DECK_LIMIT}) reached.` }, { status: 400 });
 
-    const { data, error } = await supabase.from("decks").insert({ user_id: session.user.id, name, description, color, emoji }).select().single();
+    const { data, error } = await supabase.from("decks")
+      .insert({ user_id: session.user.id, name, description, color, emoji })
+      .select().single();
+
     if (error) throw error;
+
+    revalidatePath("/dashboard");
+    revalidatePath("/decks");
+
     return NextResponse.json(data, { status: 201 });
   } catch (e: any) {
     if (e?.message === "Unauthorized") return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
