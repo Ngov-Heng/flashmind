@@ -38,16 +38,23 @@ export default function EditDeckPage() {
       body: JSON.stringify({ name: name.trim(), description: description.trim(), color, emoji }),
     });
     if (!res.ok) { setError("Failed to save."); setSaving(false); return; }
+    // Refresh server components so dashboard + deck page update instantly
+    router.refresh();
     router.push(`/decks/${id}`);
   };
 
   const handleDelete = async () => {
     if (!confirm("Delete this deck and ALL its cards?")) return;
     await fetch(`/api/decks/${id}`, { method: "DELETE" });
+    router.refresh();
     router.push("/decks");
   };
 
-  if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full"/></div>;
+  if (loading) return (
+    <div className="min-h-screen flex items-center justify-center">
+      <div className="animate-spin w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full"/>
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-slate-900">

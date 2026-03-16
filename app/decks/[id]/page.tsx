@@ -100,9 +100,21 @@ export default function DeckDetailPage() {
         {/* Header */}
         <div className="mb-5">
           <div className="flex items-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-xl flex-shrink-0" style={{ backgroundColor: deck?.color }}/>
-            <div>
-              <h1 className="text-xl font-bold text-gray-900 dark:text-white">{deck?.name}</h1>
+            {/* Deck avatar — shows emoji, color, or first letter */}
+            <div
+              className="w-14 h-14 rounded-2xl flex-shrink-0 flex items-center justify-center text-3xl shadow-sm overflow-hidden"
+              style={{ backgroundColor: deck?.emoji ? deck.color : deck?.color }}
+            >
+              {deck?.emoji ? (
+                <span>{deck.emoji}</span>
+              ) : (
+                <span className="text-white font-bold text-xl">
+                  {deck?.name?.slice(0,1).toUpperCase()}
+                </span>
+              )}
+            </div>
+            <div className="flex-1 min-w-0">
+              <h1 className="text-xl font-bold text-gray-900 dark:text-white truncate">{deck?.name}</h1>
               {deck?.description && <p className="text-gray-500 text-sm mt-0.5 line-clamp-1">{deck.description}</p>}
               <p className="text-gray-400 text-xs mt-0.5">{cards.length} cards</p>
             </div>
@@ -208,7 +220,6 @@ export default function DeckDetailPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-gray-900 dark:text-white break-words mb-1">{card.front}</p>
                       <p className="text-xs text-gray-500 dark:text-slate-400 break-words mb-2">{card.back}</p>
-                      {/* Next review date */}
                       <div className="flex items-center gap-1.5">
                         <Clock size={11} className={due.color} />
                         <span className={`text-xs font-medium ${due.color}`}>{due.label}</span>
