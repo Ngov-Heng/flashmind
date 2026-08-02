@@ -2,37 +2,23 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-
-function rateLimit(ip: string, limit: number, windowMs: number): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + windowMs });
-    return true;
-  }
-  if (entry.count >= limit) return false;
-  entry.count++;
-  return true;
-}
-
 export async function middleware(request: NextRequest) {
-  // Guard: if env vars missing, skip middleware gracefully
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!supabaseUrl || !supabaseKey) {
+  const { pathname } = request.nextUrl;
+
+  // Skip middleware for static files and api routes that dont need auth check
+  if (
+    pathname.startsWith("/_next") ||
+    pathname.startsWith("/favicon") ||
+    pathname.startsWith("/icon") ||
+    pathname.startsWith("/manifest")
+  ) {
     return NextResponse.next();
   }
 
-  const ip = request.headers.get("x-forwarded-for")?.split(",")[0] ?? "unknown";
-  if (!rateLimit(ip, 120, 60_000)) {
-    return new NextResponse("Too Many Requests", { status: 429 });
-  }
-  if (request.nextUrl.pathname.startsWith("/api/")) {
-    if (!rateLimit(`api:${ip}`, 30, 60_000)) {
-      return NextResponse.json({ error: "Rate limit exceeded" }, { status: 429 });
-    }
-  }
+  // Guard: if env vars missing, skip middleware gracefully
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!supabaseUrl || !supabaseKey) return NextResponse.next();
 
   let response = NextResponse.next({ request: { headers: request.headers } });
 
@@ -53,12 +39,12 @@ export async function middleware(request: NextRequest) {
       },
     });
 
+    // Use getSession (faster, no network call) instead of getUser
     const { data: { session } } = await supabase.auth.getSession();
 
-    const protectedPaths = ["/dashboard", "/decks", "/stats"];
-    const isProtected = protectedPaths.some(p => request.nextUrl.pathname.startsWith(p));
-    const isApiProtected = request.nextUrl.pathname.startsWith("/api/") &&
-      !request.nextUrl.pathname.startsWith("/api/auth");
+    const protectedPaths = ["/dashboard", "/decks", "/stats", "/settings"];
+    const isProtected = protectedPaths.some(p => pathname.startsWith(p));
+    const isApiProtected = pathname.startsWith("/api/") && !pathname.startsWith("/api/auth");
 
     if ((isProtected || isApiProtected) && !session) {
       if (isApiProtected) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -66,10 +52,10 @@ export async function middleware(request: NextRequest) {
     }
 
     const authPaths = ["/login", "/signup"];
-    if (authPaths.includes(request.nextUrl.pathname) && session) {
+    if (authPaths.includes(pathname) && session) {
       return NextResponse.redirect(new URL("/dashboard", request.url));
     }
-  } catch (e) {
+  } catch {
     // If middleware fails for any reason, allow request through
     return NextResponse.next();
   }
@@ -78,5 +64,7 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|icon-192.png|icon-512.png|manifest.webmanifest).*)",
+  ],
 };
